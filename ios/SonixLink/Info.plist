@@ -44,6 +44,10 @@
         <string>UIInterfaceOrientationLandscapeLeft</string>
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>audio</string>
+    </array>
     <key>NSLocalNetworkUsageDescription</key>
     <string>SonixLink discovers and controls your HiBy player on your local Wi-Fi network.</string>
     <key>NSBonjourServices</key>

@@ -1,3 +1,4 @@
+import AVFoundation
 import MediaPlayer
 import UIKit
 
@@ -8,6 +9,7 @@ final class NowPlayingController {
 
     private weak var model: SonixLinkModel?
     private let commands = MPRemoteCommandCenter.shared()
+    private var audioSessionActive = false
 
     private init() {
         addCommandHandler(commands.playCommand) { $0.play() }
@@ -38,6 +40,7 @@ final class NowPlayingController {
             return
         }
 
+        activateAudioSession()
         let title = state.title.isEmpty
             ? URL(fileURLWithPath: state.path).lastPathComponent
             : state.title
@@ -72,6 +75,35 @@ final class NowPlayingController {
         center.nowPlayingInfo = nil
         if #available(iOS 13.0, *) { center.playbackState = .stopped }
         setCommandsEnabled(false, canSeek: false)
+        deactivateAudioSession()
+    }
+
+    private var audioSessionCategorySet = false
+
+    private func activateAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            if !audioSessionCategorySet {
+                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                audioSessionCategorySet = true
+            }
+            if !audioSessionActive {
+                try session.setActive(true)
+                audioSessionActive = true
+            }
+        } catch {
+            // Control Center metadata still works when the host refuses the session.
+        }
+    }
+
+    private func deactivateAudioSession() {
+        guard audioSessionActive else { return }
+        do {
+            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            audioSessionActive = false
+        } catch {
+            // The next activation attempt will reconcile the session state.
+        }
     }
 
     private func addCommandHandler(
