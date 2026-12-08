@@ -17,6 +17,8 @@
 		B10000000000000000000009 /* ConnectionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000009 /* ConnectionViews.swift */; };
 		B1000000000000000000000A /* LibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000A /* LibraryViews.swift */; };
 		B1000000000000000000000B /* PlaybackViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000B /* PlaybackViews.swift */; };
+		B1000000000000000000000C /* NowPlayingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000C /* NowPlayingController.swift */; };
+		B1000000000000000000000D /* GlassStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000D /* GlassStyles.swift */; };
 		B10000000000000000000020 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = C10000000000000000000020 /* libsqlite3.tbd */; };
 		B10000000000000000000021 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000021 /* Assets.xcassets */; };
 		B10000000000000000000022 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000022 /* Localizable.strings */; };
@@ -35,6 +37,8 @@
 		C10000000000000000000009 /* ConnectionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionViews.swift; sourceTree = "<group>"; };
 		C1000000000000000000000A /* LibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryViews.swift; sourceTree = "<group>"; };
 		C1000000000000000000000B /* PlaybackViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackViews.swift; sourceTree = "<group>"; };
+		C1000000000000000000000C /* NowPlayingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingController.swift; sourceTree = "<group>"; };
+		C1000000000000000000000D /* GlassStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassStyles.swift; sourceTree = "<group>"; };
 		C10000000000000000000020 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.text-based-dylib-definition; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		C10000000000000000000021 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C10000000000000000000023 /* en.lproj/Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -73,6 +77,8 @@
 				C10000000000000000000006 /* LibraryDatabase.swift */,
 				C10000000000000000000007 /* ThumbnailStore.swift */,
 				C10000000000000000000008 /* SonixLinkModel.swift */,
+				C1000000000000000000000C /* NowPlayingController.swift */,
+				C1000000000000000000000D /* GlassStyles.swift */,
 				C10000000000000000000009 /* ConnectionViews.swift */,
 				C1000000000000000000000A /* LibraryViews.swift */,
 				C1000000000000000000000B /* PlaybackViews.swift */,
@@ -134,6 +140,8 @@
 				B10000000000000000000009 /* ConnectionViews.swift in Sources */,
 				B1000000000000000000000A /* LibraryViews.swift in Sources */,
 				B1000000000000000000000B /* PlaybackViews.swift in Sources */,
+				B1000000000000000000000C /* NowPlayingController.swift in Sources */,
+				B1000000000000000000000D /* GlassStyles.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

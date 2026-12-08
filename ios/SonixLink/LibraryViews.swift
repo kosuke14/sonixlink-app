@@ -50,6 +50,8 @@ struct LibraryHomeView: View {
                 }
             }
             MiniPlayerBar(model: model) { showingNowPlaying = true }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
         }
         .tint(model.accentColor)
         .sheet(isPresented: $showingSearch) {

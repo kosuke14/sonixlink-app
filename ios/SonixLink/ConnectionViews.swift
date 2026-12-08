@@ -63,7 +63,7 @@ struct DiscoveryView: View {
                                 }
                             }
                             .padding(.horizontal, 14)
-                            .background(.background, in: RoundedRectangle(cornerRadius: 16))
+                            .adaptiveGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
                     }
 
@@ -76,12 +76,12 @@ struct DiscoveryView: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .padding(12)
-                                .background(.background, in: RoundedRectangle(cornerRadius: 10))
+                                .adaptiveGlass(in: RoundedRectangle(cornerRadius: 10, style: .continuous), fallback: .thin)
                             TextField(L10n.string("Port"), text: $manualPort)
                                 .keyboardType(.numberPad)
                                 .frame(width: 84)
                                 .padding(12)
-                                .background(.background, in: RoundedRectangle(cornerRadius: 10))
+                                .adaptiveGlass(in: RoundedRectangle(cornerRadius: 10, style: .continuous), fallback: .thin)
                         }
                         Button {
                             Task {
@@ -100,7 +100,7 @@ struct DiscoveryView: View {
                         .disabled(manualHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                     .padding(16)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                    .adaptiveGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
                     Text(L10n.string("Local network access is required for automatic discovery and player control."))
                         .font(.footnote)
