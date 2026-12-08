@@ -5,7 +5,7 @@ A companion app for the HiBy R3 Pro II running **Sonix Player**. SonixLink disco
 ## Platforms
 
 - **Android** app: `app/` — requirements, protocol notes, and Android build instructions are below.
-- **iOS** app: `ios/` — native SwiftUI project, build instructions, and the unsigned GitHub IPA release workflow are in [`ios/README.md`](ios/README.md).
+- **iOS** app: `ios/` — native SwiftUI project, build instructions, and the unsigned GitHub IPA release workflow are in [`ios/README.md`](ios/README.md). Sideloading (AltStore, SideStore, etc...) only. LiveContainer supported.
 
 ## Android features
 
