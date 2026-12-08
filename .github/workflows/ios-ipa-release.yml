@@ -48,7 +48,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild \
+          BUILD_LOG="$RUNNER_TEMP/xcodebuild.log"
+          if ! xcodebuild \
             -project ios/SonixLink.xcodeproj \
             -scheme SonixLink \
             -configuration Release \
@@ -60,7 +61,20 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             MARKETING_VERSION="$IOS_VERSION" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            build
+            build 2>&1 | tee "$BUILD_LOG"; then
+            echo '### Xcode build failed (last 120 lines)' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 120 "$BUILD_LOG" >> "$GITHUB_STEP_SUMMARY"
+            exit 65
+          fi
+
+      - name: Upload Xcode build log after build failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log-${{ github.run_id }}
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Package unsigned IPA
         shell: bash
