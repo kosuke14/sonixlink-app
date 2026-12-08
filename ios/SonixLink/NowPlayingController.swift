@@ -14,6 +14,16 @@ final class NowPlayingController {
     private var silentAudioPlayer: AVAudioPlayer?
     private var optimisticPlaybackState: Bool?
     private var optimisticPlaybackDeadline: Date?
+    private var outputVolumeObservation: NSKeyValueObservation?
+    private var routeChangeObserver: NSObjectProtocol?
+    private var lastOutputVolume: Float?
+    private var lastOutputRouteIdentifier: String?
+    private var pendingPlayerVolume: Int?
+    private var requestedPlayerVolume: (value: Int, expiresAt: Date)?
+    private var volumeChangeTask: Task<Void, Never>?
+
+    private static let volumeChangeDebounceNanoseconds: UInt64 = 100_000_000
+    private static let requestedVolumeLifetime: TimeInterval = 2
 
     private init() {
         addCommandHandler(commands.playCommand) { $0.play() }
@@ -80,6 +90,10 @@ final class NowPlayingController {
             clear()
             return
         }
+        if let requestedPlayerVolume,
+           requestedPlayerVolume.value == state.volume || requestedPlayerVolume.expiresAt <= Date() {
+            self.requestedPlayerVolume = nil
+        }
 
         let isPlaying = playbackStateForDisplay(remoteState: state.isPlaying)
         activateAudioSession()
@@ -111,6 +125,7 @@ final class NowPlayingController {
     }
 
     func clear() {
+        stopObservingOutputVolume()
         silentAudioPlayer?.stop()
         silentAudioPlayer = nil
         clearOptimisticPlayback()
@@ -123,6 +138,99 @@ final class NowPlayingController {
             remoteControlEventsActive = false
         }
         deactivateAudioSession()
+    }
+
+    /// iOS does not expose raw hardware-volume key events. Observe the public
+    /// output-volume property and mirror each change to the remote player while
+    /// SonixLink owns the playback session (including Bluetooth output routes).
+    private func startObservingOutputVolume(on session: AVAudioSession) {
+        guard outputVolumeObservation == nil else { return }
+        lastOutputVolume = session.outputVolume
+        lastOutputRouteIdentifier = outputRouteIdentifier(for: session)
+        outputVolumeObservation = session.observe(\.outputVolume, options: [.new]) { [weak self] session, change in
+            let volume = change.newValue ?? session.outputVolume
+            Task { @MainActor [weak self] in
+                self?.handleOutputVolumeChange(volume)
+            }
+        }
+        routeChangeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: session,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.resetOutputVolumeBaseline()
+            }
+        }
+    }
+
+    private func stopObservingOutputVolume() {
+        outputVolumeObservation?.invalidate()
+        outputVolumeObservation = nil
+        if let routeChangeObserver {
+            NotificationCenter.default.removeObserver(routeChangeObserver)
+            self.routeChangeObserver = nil
+        }
+        lastOutputVolume = nil
+        lastOutputRouteIdentifier = nil
+        pendingPlayerVolume = nil
+        requestedPlayerVolume = nil
+        volumeChangeTask?.cancel()
+        volumeChangeTask = nil
+    }
+
+    private func resetOutputVolumeBaseline() {
+        let session = AVAudioSession.sharedInstance()
+        lastOutputVolume = session.outputVolume
+        lastOutputRouteIdentifier = outputRouteIdentifier(for: session)
+    }
+
+    private func handleOutputVolumeChange(_ volume: Float) {
+        let session = AVAudioSession.sharedInstance()
+        let route = outputRouteIdentifier(for: session)
+        guard route == lastOutputRouteIdentifier else {
+            lastOutputRouteIdentifier = route
+            lastOutputVolume = volume
+            return
+        }
+
+        let previousVolume = lastOutputVolume
+        lastOutputVolume = volume
+        guard let previousVolume, abs(volume - previousVolume) > 0.001 else { return }
+        queuePlayerVolumeChange(by: volume > previousVolume ? 1 : -1)
+    }
+
+    private func outputRouteIdentifier(for session: AVAudioSession) -> String {
+        session.currentRoute.outputs
+            .map { "\($0.portType.rawValue):\($0.uid)" }
+            .sorted()
+            .joined(separator: "|")
+    }
+
+    private func queuePlayerVolumeChange(by step: Int) {
+        guard let model else { return }
+        let now = Date()
+        if let requestedPlayerVolume, requestedPlayerVolume.expiresAt <= now {
+            self.requestedPlayerVolume = nil
+        }
+        let baseVolume = pendingPlayerVolume
+            ?? requestedPlayerVolume?.value
+            ?? model.state.volume
+        let targetVolume = min(100, max(0, baseVolume + step))
+        guard targetVolume != baseVolume else { return }
+
+        pendingPlayerVolume = targetVolume
+        volumeChangeTask?.cancel()
+        volumeChangeTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.volumeChangeDebounceNanoseconds)
+            guard let self, !Task.isCancelled, let target = self.pendingPlayerVolume else { return }
+            self.pendingPlayerVolume = nil
+            self.requestedPlayerVolume = (
+                value: target,
+                expiresAt: Date().addingTimeInterval(Self.requestedVolumeLifetime)
+            )
+            self.model?.setVolume(target)
+        }
     }
 
     private var audioSessionCategorySet = false
@@ -140,6 +248,7 @@ final class NowPlayingController {
                 try session.setActive(true)
                 audioSessionActive = true
             }
+            startObservingOutputVolume(on: session)
             if !remoteControlEventsActive {
                 UIApplication.shared.beginReceivingRemoteControlEvents()
                 remoteControlEventsActive = true
