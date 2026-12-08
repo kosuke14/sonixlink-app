@@ -18,10 +18,13 @@ permissions:
 jobs:
   build-release:
     name: Build unsigned IPA and publish GitHub Release
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
 
       - name: Select release version
         shell: bash
