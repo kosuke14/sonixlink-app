@@ -50,8 +50,8 @@ struct MiniPlayerBar: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(.regularMaterial)
-        .overlay(alignment: .top) { Divider() }
+        .adaptiveGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(alignment: .top) { Divider().padding(.horizontal, 14) }
         .tint(model.accentColor)
     }
 }
@@ -59,11 +59,10 @@ struct MiniPlayerBar: View {
 struct CurrentArtwork: View {
     @ObservedObject var model: SonixLinkModel
     let size: CGFloat
-    @State private var image: UIImage?
 
     var body: some View {
         Group {
-            if let image {
+            if let image = model.currentArtworkImage {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
                 Image(systemName: "music.note")
@@ -75,7 +74,6 @@ struct CurrentArtwork: View {
         .frame(width: size, height: size)
         .background(Color(uiColor: .tertiarySystemFill))
         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .task(id: model.state.path) { image = await model.currentArtwork() }
         .accessibilityHidden(true)
     }
 }
@@ -114,7 +112,9 @@ struct NowPlayingView: View {
                             .foregroundStyle(.tertiary)
                     }
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .adaptiveGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 
                 VStack(spacing: 4) {
                     Slider(
@@ -160,6 +160,9 @@ struct NowPlayingView: View {
                     }
                     .accessibilityLabel(L10n.string("Queue"))
                 }
+                .padding(.horizontal, 22)
+                .padding(.vertical, 12)
+                .adaptiveGlass(in: Capsule(), fallback: .thin)
 
                 HStack(spacing: 36) {
                     Button { model.previousTrack() } label: {
@@ -178,6 +181,9 @@ struct NowPlayingView: View {
                 }
                 .buttonStyle(.plain)
                 .tint(model.accentColor)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 14)
+                .adaptiveGlass(in: Capsule())
 
                 HStack(spacing: 12) {
                     Image(systemName: "speaker.fill").foregroundStyle(.secondary)
@@ -195,7 +201,9 @@ struct NowPlayingView: View {
                     .tint(model.accentColor)
                     Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .adaptiveGlass(in: Capsule(), fallback: .thin)
                 .padding(.bottom, 24)
             }
             .frame(maxWidth: .infinity)

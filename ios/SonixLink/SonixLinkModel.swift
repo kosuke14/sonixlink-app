@@ -17,21 +17,29 @@ final class SonixLinkModel: ObservableObject {
     @Published private(set) var playerInfo: PlayerInfo?
     @Published private(set) var playerName = ""
     @Published private(set) var state = PlayerState.empty
+    @Published private(set) var currentArtworkImage: UIImage?
     @Published private(set) var accentHex = "#3584E4"
     @Published private(set) var refreshToken = 0
     @Published var selectedSection: LibrarySection = .tracks
 
     private let discovery = DiscoveryService()
+    private let artworkCache = NSCache<NSString, UIImage>()
     private var client: PlayerClient?
     private var library: LibraryDatabase?
     private var thumbnails: ThumbnailStore?
     private var pollingTask: Task<Void, Never>?
     private var searchTimeoutTask: Task<Void, Never>?
+    private var currentArtworkTask: Task<Void, Never>?
+    private var requestedArtworkKey: String?
+    private var artworkTasks: [String: Task<UIImage?, Never>] = [:]
+    private var missingArtworkKeys = Set<String>()
 
     init() {
         if let savedAccent = UserDefaults.standard.string(forKey: "sonixlink.accent"), savedAccent.count == 7 {
             accentHex = savedAccent
         }
+        artworkCache.countLimit = 48
+        NowPlayingController.shared.attach(self)
         startDiscovery()
         Task { [weak self] in
             await self?.reconnectToLastPlayer()
@@ -91,9 +99,13 @@ final class SonixLinkModel: ObservableObject {
 
         discovery.stop()
         searchTimeoutTask?.cancel()
-        if client?.host != cleanHost {
+        if client?.host != cleanHost || client?.port != port {
             pollingTask?.cancel()
             pollingTask = nil
+            client = nil
+            state = .empty
+            resetCurrentArtwork()
+            NowPlayingController.shared.clear()
             let oldLibrary = library
             let oldThumbnails = thumbnails
             library = nil
@@ -263,6 +275,8 @@ final class SonixLinkModel: ObservableObject {
         playerInfo = nil
         playerName = ""
         state = .empty
+        resetCurrentArtwork()
+        NowPlayingController.shared.clear()
         screen = .discovery
         UserDefaults.standard.removeObject(forKey: "sonixlink.lastHost")
         UserDefaults.standard.removeObject(forKey: "sonixlink.lastPort")
@@ -290,8 +304,11 @@ final class SonixLinkModel: ObservableObject {
         guard let client else { return }
         do {
             let latest = try await client.state()
+            guard let activeClient = self.client, activeClient === client else { return }
             state = latest
             applyAccent(latest.accent)
+            updateCurrentArtwork(for: latest, using: client)
+            NowPlayingController.shared.update(state: latest, artwork: currentArtworkImage)
         } catch {
             // A single missed poll should not cover the controls with an alert.
         }
@@ -323,6 +340,8 @@ final class SonixLinkModel: ObservableObject {
         send({ try await $0.playPath(path, list: context.list, value: context.value) })
     }
 
+    func play() { send({ try await $0.play() }) }
+    func pause() { send({ try await $0.pause() }) }
     func togglePlayback() { send({ try await $0.toggle() }) }
     func nextTrack() { send({ try await $0.next() }) }
     func previousTrack() { send({ try await $0.previous() }) }
@@ -414,16 +433,78 @@ final class SonixLinkModel: ObservableObject {
         }
     }
 
-    func currentArtwork() async -> UIImage? {
-        guard !state.path.isEmpty, let library, let thumbnails else { return nil }
-        let rows = await library.tracksByPaths([state.path])
-        guard let row = rows[state.path] else { return nil }
-        return await thumbnails.thumbnail(for: row)
+    func thumbnail(for row: LibraryRow) async -> UIImage? {
+        if let thumbnails, let image = await thumbnails.thumbnail(for: row) { return image }
+        guard let client else { return nil }
+
+        if row.isTrack {
+            return await loadArtwork(path: row.path, using: client)
+        }
+        guard !row.album.isEmpty, let library else { return nil }
+        let albumTracks = await library.tracksOfAlbum(row.album)
+        for track in albumTracks.prefix(4) {
+            if let image = await loadArtwork(path: track.path, using: client) { return image }
+        }
+        return nil
     }
 
-    func thumbnail(for row: LibraryRow) async -> UIImage? {
-        guard let thumbnails else { return nil }
-        return await thumbnails.thumbnail(for: row)
+    private func updateCurrentArtwork(for latest: PlayerState, using client: PlayerClient) {
+        guard !latest.path.isEmpty else {
+            resetCurrentArtwork()
+            return
+        }
+        let key = Self.artworkCacheKey(host: "\(client.host):\(client.port)", path: latest.path)
+        guard requestedArtworkKey != key else { return }
+
+        currentArtworkTask?.cancel()
+        requestedArtworkKey = key
+        currentArtworkImage = nil
+        currentArtworkTask = Task { [weak self] in
+            guard let self else { return }
+            let image = await self.loadArtwork(path: latest.path, using: client)
+            guard !Task.isCancelled,
+                  self.state.path == latest.path,
+                  self.client?.host == client.host,
+                  self.client?.port == client.port else { return }
+            self.currentArtworkImage = image
+            NowPlayingController.shared.update(state: self.state, artwork: image)
+        }
+    }
+
+    private func resetCurrentArtwork() {
+        currentArtworkTask?.cancel()
+        currentArtworkTask = nil
+        requestedArtworkKey = nil
+        currentArtworkImage = nil
+    }
+
+    private func loadArtwork(path: String, using client: PlayerClient) async -> UIImage? {
+        guard !path.isEmpty else { return nil }
+        let key = Self.artworkCacheKey(host: "\(client.host):\(client.port)", path: path)
+        if let image = artworkCache.object(forKey: key as NSString) { return image }
+        guard !missingArtworkKeys.contains(key) else { return nil }
+        if let inFlight = artworkTasks[key] { return await inFlight.value }
+
+        let task = Task<UIImage?, Never> { [weak self] in
+            guard let self else { return nil }
+            guard let data = await client.artwork(path: path), let image = UIImage(data: data) else {
+                if self.missingArtworkKeys.count >= 2_000 {
+                    self.missingArtworkKeys.removeAll(keepingCapacity: true)
+                }
+                self.missingArtworkKeys.insert(key)
+                return nil
+            }
+            self.artworkCache.setObject(image, forKey: key as NSString)
+            return image
+        }
+        artworkTasks[key] = task
+        let image = await task.value
+        artworkTasks[key] = nil
+        return image
+    }
+
+    private static func artworkCacheKey(host: String, path: String) -> String {
+        "\(host)|\(path)"
     }
 
     func dismissAlert() { alertMessage = nil }
