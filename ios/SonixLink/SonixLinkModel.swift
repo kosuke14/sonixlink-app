@@ -33,6 +33,7 @@ final class SonixLinkModel: ObservableObject {
     private var requestedArtworkKey: String?
     private var artworkTasks: [String: Task<UIImage?, Never>] = [:]
     private var missingArtworkKeys = Set<String>()
+    private var stateRefreshGeneration: UInt64 = 0
 
     init() {
         if let savedAccent = UserDefaults.standard.string(forKey: "sonixlink.accent"), savedAccent.count == 7 {
@@ -302,9 +303,12 @@ final class SonixLinkModel: ObservableObject {
 
     private func refreshState() async {
         guard let client else { return }
+        stateRefreshGeneration &+= 1
+        let generation = stateRefreshGeneration
         do {
             let latest = try await client.state()
-            guard let activeClient = self.client, activeClient === client else { return }
+            guard let activeClient = self.client, activeClient === client,
+                  generation == stateRefreshGeneration else { return }
             state = latest
             applyAccent(latest.accent)
             updateCurrentArtwork(for: latest, using: client)
@@ -316,15 +320,24 @@ final class SonixLinkModel: ObservableObject {
 
     private func send(
         _ command: @escaping @Sendable (PlayerClient) async throws -> Void,
-        afterSuccess: (@MainActor @Sendable () -> Void)? = nil
+        afterSuccess: (@MainActor @Sendable () -> Void)? = nil,
+        optimisticPlayback: Bool? = nil
     ) {
         guard let client else { return }
+        stateRefreshGeneration &+= 1
+        if let optimisticPlayback {
+            NowPlayingController.shared.setOptimisticPlayback(isPlaying: optimisticPlayback)
+        }
         Task { [weak self] in
             do {
                 try await command(client)
                 await self?.refreshState()
                 afterSuccess?()
             } catch {
+                if optimisticPlayback != nil {
+                    NowPlayingController.shared.clearOptimisticPlayback()
+                    await self?.refreshState()
+                }
                 self?.alertMessage = error.localizedDescription
             }
         }
@@ -340,9 +353,12 @@ final class SonixLinkModel: ObservableObject {
         send({ try await $0.playPath(path, list: context.list, value: context.value) })
     }
 
-    func play() { send({ try await $0.play() }) }
-    func pause() { send({ try await $0.pause() }) }
-    func togglePlayback() { send({ try await $0.toggle() }) }
+    func play() { send({ try await $0.play() }, optimisticPlayback: true) }
+    func pause() { send({ try await $0.pause() }, optimisticPlayback: false) }
+    func togglePlayback() {
+        let isPlaying = NowPlayingController.shared.effectivePlaybackState(remoteState: state.isPlaying)
+        send({ try await $0.toggle() }, optimisticPlayback: !isPlaying)
+    }
     func nextTrack() { send({ try await $0.next() }) }
     func previousTrack() { send({ try await $0.previous() }) }
     func seek(to seconds: Int) { send({ try await $0.seek(seconds) }) }

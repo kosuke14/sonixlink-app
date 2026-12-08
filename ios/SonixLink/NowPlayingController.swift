@@ -12,6 +12,8 @@ final class NowPlayingController {
     private var audioSessionActive = false
     private var remoteControlEventsActive = false
     private var silentAudioPlayer: AVAudioPlayer?
+    private var optimisticPlaybackState: Bool?
+    private var optimisticPlaybackDeadline: Date?
 
     private init() {
         addCommandHandler(commands.playCommand) { $0.play() }
@@ -36,21 +38,59 @@ final class NowPlayingController {
         self.model = model
     }
 
+    func setOptimisticPlayback(isPlaying: Bool) {
+        optimisticPlaybackState = isPlaying
+        optimisticPlaybackDeadline = Date().addingTimeInterval(10)
+
+        let center = MPNowPlayingInfoCenter.default()
+        if var info = center.nowPlayingInfo {
+            info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+            center.nowPlayingInfo = info
+        }
+        if #available(iOS 13.0, *) {
+            center.playbackState = isPlaying ? .playing : .paused
+        }
+        setSilentPlayback(isPlaying: isPlaying)
+    }
+
+    func clearOptimisticPlayback() {
+        optimisticPlaybackState = nil
+        optimisticPlaybackDeadline = nil
+    }
+
+    func effectivePlaybackState(remoteState: Bool) -> Bool {
+        playbackStateForDisplay(remoteState: remoteState)
+    }
+
+    private func playbackStateForDisplay(remoteState: Bool) -> Bool {
+        guard let optimisticPlaybackState else { return remoteState }
+        guard let deadline = optimisticPlaybackDeadline, Date() < deadline else {
+            clearOptimisticPlayback()
+            return remoteState
+        }
+        guard remoteState != optimisticPlaybackState else {
+            clearOptimisticPlayback()
+            return remoteState
+        }
+        return optimisticPlaybackState
+    }
+
     func update(state: PlayerState, artwork: UIImage?) {
         guard state.hasTrack else {
             clear()
             return
         }
 
+        let isPlaying = playbackStateForDisplay(remoteState: state.isPlaying)
         activateAudioSession()
-        setSilentPlayback(isPlaying: state.isPlaying)
+        setSilentPlayback(isPlaying: isPlaying)
         let title = state.title.isEmpty
             ? URL(fileURLWithPath: state.path).lastPathComponent
             : state.title
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: Double(max(0, state.position)),
-            MPNowPlayingInfoPropertyPlaybackRate: state.isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0
         ]
         if !state.artist.isEmpty { info[MPMediaItemPropertyArtist] = state.artist }
@@ -65,7 +105,7 @@ final class NowPlayingController {
         let center = MPNowPlayingInfoCenter.default()
         center.nowPlayingInfo = info
         if #available(iOS 13.0, *) {
-            center.playbackState = state.isPlaying ? .playing : .paused
+            center.playbackState = isPlaying ? .playing : .paused
         }
         setCommandsEnabled(true, canSeek: state.duration > 0)
     }
@@ -73,6 +113,7 @@ final class NowPlayingController {
     func clear() {
         silentAudioPlayer?.stop()
         silentAudioPlayer = nil
+        clearOptimisticPlayback()
         let center = MPNowPlayingInfoCenter.default()
         center.nowPlayingInfo = nil
         if #available(iOS 13.0, *) { center.playbackState = .stopped }
