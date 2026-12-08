@@ -169,7 +169,9 @@ final class PlayerClient: @unchecked Sendable {
                 query: [URLQueryItem(name: "path", value: path)],
                 timeout: 60
             )
-            return data.isEmpty || data.count > 8 * 1024 * 1024 ? nil : data
+            // Large covers are downsampled before caching; reject oversized payloads
+            // before decoding them into an image.
+            return data.isEmpty || data.count > 24 * 1024 * 1024 ? nil : data
         } catch {
             return nil
         }

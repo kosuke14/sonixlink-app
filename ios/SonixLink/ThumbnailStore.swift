@@ -11,6 +11,7 @@ actor ThumbnailStore {
 
     init() {
         cache.countLimit = 96
+        cache.totalCostLimit = 16 * 1024 * 1024
     }
 
     func open(at url: URL) -> Bool {
@@ -136,7 +137,7 @@ actor ThumbnailStore {
             return nil
         }
         let image = UIImage(cgImage: cgImage)
-        cache.setObject(image, forKey: key as NSString)
+        cache.setObject(image, forKey: key as NSString, cost: width * height * 4)
         return image
     }
 
