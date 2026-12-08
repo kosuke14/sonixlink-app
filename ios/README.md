@@ -1,6 +1,6 @@
 # iOS app and IPA release
 
-`SonixLink.xcodeproj` is the native SwiftUI iOS app. It targets iOS 16 and later, supports iPhone and iPad, and has English and Japanese UI strings. It publishes current playback metadata, artwork, and remote transport controls to Control Center and the Lock Screen, keeping an active mixable playback session while a track is loaded so the system can route lock-screen commands. On iOS 26 and later, custom surfaces use Liquid Glass; older supported iOS versions use material fallbacks. It uses the same Sonix Player HTTP API and downloaded SQLite library/thumbnail stores as the Android app.
+`SonixLink.xcodeproj` is the native SwiftUI iOS app. It targets iOS 16 and later, supports iPhone and iPad, and has English and Japanese UI strings. It publishes current playback metadata, artwork, and remote transport controls to Control Center and the Lock Screen, keeping an active primary (non-mixable) playback session while a track is loaded so iOS can identify SonixLink as the Now Playing app. This may interrupt audio from other iPhone apps while SonixLink owns the system playback session. On iOS 26 and later, custom surfaces use Liquid Glass; older supported iOS versions use material fallbacks. It uses the same Sonix Player HTTP API and downloaded SQLite library/thumbnail stores as the Android app.
 
 ## Open and build locally
 

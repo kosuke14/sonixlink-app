@@ -84,7 +84,9 @@ final class NowPlayingController {
         let session = AVAudioSession.sharedInstance()
         do {
             if !audioSessionCategorySet {
-                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                // Claim the primary playback session so iOS exposes this app's Now Playing
+                // metadata. A mixable, silent session may not become the system's Now Playing app.
+                try session.setCategory(.playback, mode: .default, options: [])
                 audioSessionCategorySet = true
             }
             if !audioSessionActive {
