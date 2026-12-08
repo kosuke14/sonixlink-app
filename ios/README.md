@@ -6,29 +6,17 @@
 
 1. Open `ios/SonixLink.xcodeproj` in Xcode 14 or newer.
 2. Choose the `SonixLink` scheme and an iOS 16+ simulator or device.
-3. Set a development team in **Signing & Capabilities** for a physical device, then run.
+3. Set a development team in **Signing & Capabilities** if you want to install a signed build on a physical device.
 
 The app requests Local Network access because discovery and control happen over the player's Wi-Fi LAN. If permission was denied, enable **Settings → Privacy & Security → Local Network → SonixLink**. A host/IP and port field is also available when Bonjour discovery is unavailable.
 
-## TestFlight IPA workflow
+## GitHub IPA release (no Apple Developer account required to build)
 
-`.github/workflows/ios-testflight.yml` creates a signed App Store IPA, stores it as a 30-day Actions artifact, and uploads the build to App Store Connect (where it appears in TestFlight after Apple's processing). Pushing a tag named `ios-vX.Y.Z` also publishes `SonixLink-X.Y.Z.ipa` as a GitHub Release asset. A manual run from **Actions → iOS IPA and TestFlight upload → Run workflow** builds/uploads to App Store Connect but does not create a GitHub Release.
+`.github/workflows/ios-ipa-release.yml` builds an **unsigned device IPA** on a macOS GitHub Actions runner and publishes it as a GitHub Release asset. No Apple signing certificate, provisioning profile, or App Store Connect API key is required.
 
-Configure these **GitHub Actions repository secrets** before running it:
+- Run it from **Actions → iOS IPA GitHub Release → Run workflow** and enter a version such as `1.0.0`, or
+- push a tag such as `ios-v1.0.0` to build and publish that version automatically.
 
-| Secret | Value |
-| --- | --- |
-| `IOS_TEAM_ID` | Apple Developer Team ID |
-| `IOS_BUNDLE_ID` | Optional override; defaults to `com.mattiadoronzo.sonixlink`. It must match the App Store Connect app and provisioning profile. |
-| `IOS_DISTRIBUTION_CERTIFICATE_BASE64` | Base64-encoded Apple Distribution `.p12` certificate (including its private key) |
-| `IOS_CERTIFICATE_PASSWORD` | Password used to export that `.p12` |
-| `IOS_PROVISIONING_PROFILE_BASE64` | Base64-encoded App Store distribution provisioning profile for the bundle ID |
-| `APP_STORE_CONNECT_API_KEY_ID` | App Store Connect API key ID |
-| `APP_STORE_CONNECT_ISSUER_ID` | App Store Connect API issuer ID |
-| `APP_STORE_CONNECT_API_KEY_BASE64` | Base64-encoded API key `.p8` file |
+The Release is tagged `ios-vX.Y.Z`; the asset is named `SonixLink-X.Y.Z.ipa`. A 30-day Actions artifact is also retained.
 
-On macOS, encode the signing files with `base64 -i distribution.p12 | pbcopy`, `base64 -i AppStore.mobileprovision | pbcopy`, and `base64 -i AuthKey_XXXXXXXXXX.p8 | pbcopy`; paste each value directly into the matching GitHub secret. Do not commit certificates, provisioning profiles, API keys, or passwords.
-
-Create the matching app record and App Store Connect API key in your Apple account first. The workflow uploads the IPA; it does not submit App Store metadata or automatically release to the public App Store. After processing, enable the build for internal/external TestFlight testing, or complete the App Store listing, compliance/privacy information, and App Review submission in App Store Connect.
-
-The distribution IPA is App Store signed. It is intended for App Store Connect/TestFlight and is not a general-purpose sideloading IPA.
+**The IPA is unsigned and cannot be installed directly on an iPhone or iPad.** iOS requires the app to be signed; installing it requires re-signing with a certificate and provisioning profile. This build cannot be submitted to the App Store or TestFlight. The account-free GitHub Release is only a place to distribute the IPA file.
