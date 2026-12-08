@@ -10,11 +10,11 @@ final class NowPlayingController {
     private let commands = MPRemoteCommandCenter.shared()
 
     private init() {
-        commands.playCommand.addTarget(handler: commandHandler { $0.play() })
-        commands.pauseCommand.addTarget(handler: commandHandler { $0.pause() })
-        commands.togglePlayPauseCommand.addTarget(handler: commandHandler { $0.togglePlayback() })
-        commands.nextTrackCommand.addTarget(handler: commandHandler { $0.nextTrack() })
-        commands.previousTrackCommand.addTarget(handler: commandHandler { $0.previousTrack() })
+        addCommandHandler(commands.playCommand) { $0.play() }
+        addCommandHandler(commands.pauseCommand) { $0.pause() }
+        addCommandHandler(commands.togglePlayPauseCommand) { $0.togglePlayback() }
+        addCommandHandler(commands.nextTrackCommand) { $0.nextTrack() }
+        addCommandHandler(commands.previousTrackCommand) { $0.previousTrack() }
         commands.changePlaybackPositionCommand.addTarget { [weak self] event in
             guard let event = event as? MPChangePlaybackPositionCommandEvent else {
                 return .commandFailed
@@ -43,7 +43,7 @@ final class NowPlayingController {
             : state.title
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title,
-            MPMediaItemPropertyMediaType: MPMediaType.audio.rawValue,
+            MPMediaItemPropertyMediaType: MPMediaType.anyAudio.rawValue,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: Double(max(0, state.position)),
             MPNowPlayingInfoPropertyPlaybackRate: state.isPlaying ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
@@ -74,10 +74,11 @@ final class NowPlayingController {
         setCommandsEnabled(false, canSeek: false)
     }
 
-    private func commandHandler(
-        _ action: @escaping @MainActor (SonixLinkModel) -> Void
-    ) -> MPRemoteCommandHandler {
-        { [weak self] _ in
+    private func addCommandHandler(
+        _ command: MPRemoteCommand,
+        action: @escaping @MainActor (SonixLinkModel) -> Void
+    ) {
+        command.addTarget { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let model = self?.model else { return }
                 action(model)
