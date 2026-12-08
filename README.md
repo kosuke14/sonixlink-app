@@ -1,77 +1,61 @@
 # SonixLink
 
-An Android app that drives **Sonix Player** for the HiBy R3 Pro II from your phone, and browses its library.
+A companion app for the HiBy R3 Pro II running **Sonix Player**. SonixLink discovers the player on the local network, browses its library, and provides playback controls from a phone.
 
----
+## Platforms
 
-## Functionalities
+- **Android** app: `app/` — requirements, protocol notes, and Android build instructions are below.
+- **iOS** app: `ios/` — native SwiftUI project, build instructions, and the unsigned GitHub IPA release workflow are in [`ios/README.md`](ios/README.md).
 
-- **Finds the player on its own.** Two independent routes, so only one of them has to work: DNS-SD (`_sonixlink._tcp`) and a plain UDP beacon on port 7801.
-- **Browses the whole library** in six tabs - Tracks, Albums, Artists, Album
-  artists, Playlists, Favourites.
-- **Search** with a page of its own split into tracks, albums and artists.
-- **Controls**: previous, play/pause, next, the five playback modes,
-  the favourite star and the queue.
-- **Now-playing screen** with the cover sent by the player.
-- **The phone's volume keys can change the device volume.** (While the app is open)
-- **The accent color follows the player.** Change it there and every screen of the app changes with it, at once.
+## Android features
+
+- **Finds the player automatically.** DNS-SD (`_sonixlink._tcp`) and a UDP beacon on port 7801 provide two independent discovery routes.
+- **Browses the library** in six tabs — Tracks, Albums, Artists, Album artists, Playlists, and Favourites.
+- **Search** across tracks, albums, and artists.
+- **Controls playback**: previous, play/pause, next, five playback modes, favourites, and queue.
+- **Now-playing screen** with the player's artwork.
+- **Phone volume keys** can change the player volume while the Android app is open.
+- **Player-selected accent color** is reflected across the app.
 
 ## How it works
 
-The app downloads the player's **own SQLite index** once (`/api/db`) and queries
-it locally. It also downloads the player's **own thumbnail store** the same way (`/api/covers`) so the covers can appear in the lists just like on the player.
+The app downloads the player's **own SQLite index** once (`/api/db`) and queries it locally. It also downloads the player's **own thumbnail store** (`/api/covers`) so artwork appears in library rows.
 
-> **Worth knowing:** the store holds thumbnails for rows the player has actually
-drawn at least once. The more of the library has been browsed on the player, the
-more artwork the app has; an album falls back to the first of its tracks that has
-one, and the rest keep the icon.
+> The thumbnail store contains covers for rows the player has drawn at least once. The more of the library has been browsed on the player, the more artwork the app can show. An album falls back to the first track that has a thumbnail; other rows use an icon.
 
-What is transmitted after is the state and the commands, which are two lines of
-JSON, plus the full artwork for the now-playing screen.
+After syncing, only state and playback commands are sent over the network, plus artwork when needed.
 
-### The protocol
+### Protocol
 
-Plain HTTP/1.1 with JSON answers on port **7800**. No binary framing, no session,
-no heartbeat; anything that looks odd opens in a browser and shows itself.
+Plain HTTP/1.1 with JSON answers on port **7800**. No binary framing, session, or heartbeat; anything that looks odd opens in a browser and shows itself.
 
 | Request | Answer |
 | --- | --- |
-| `GET /api/info` | name, model, firmware, track count, whether it is scanning, size and timestamp of the index and of the thumbnails, accent |
-| `GET /api/state` | what is playing: state, mode, volume, position, duration, title/artist/album/path, format, battery, queue position |
-| `GET /api/db` | the SQLite index, as a file (`503` while the player is scanning) |
-| `GET /api/covers` | the thumbnail store, as a file (`404` before the player has drawn anything) |
+| `GET /api/info` | name, model, firmware, track count, scan status, index/thumbnail sizes and timestamps, accent |
+| `GET /api/state` | playback state, mode, volume, position, duration, metadata, format, battery, queue position |
+| `GET /api/db` | SQLite index file (`503` while the player is scanning) |
+| `GET /api/covers` | thumbnail store (`404` before the player has drawn anything) |
 | `GET /api/queue` | a window of paths around the playing track |
-| `GET /api/favourites` | the favourites as they stand right now |
-| `GET /api/art?path=` | one track's artwork, whole and undecoded |
+| `GET /api/favourites` | current favourites |
+| `GET /api/art?path=` | one track's full artwork |
 | `POST /api/command?do=…` | `play`, `pause`, `toggle`, `next`, `prev`, `seek&value=<seconds>`, `volume&value=<0-100>`, `mode&value=<normal\|repeat_all\|repeat_one\|shuffle\|shuffle_repeat>`, `play_path&path=<path>[&list=<all\|album\|artist\|album_artist\|genre\|favourites\|playlist\|queue>&value=<name>]`, `favourite&path=<path>[&value=0\|1]`, `queue_index&value=<n>`, `scan` |
 
-`play_path` carries the list the track was touched in, so the queue becomes that
-list.
+`play_path` includes the list a track was selected from, so the player's queue becomes that list.
 
 ### Discovery
 
-- **mDNS / DNS-SD** — the player answers for `_sonixlink._tcp.local` with
-  PTR + SRV + TXT + A in one packet and re-announces every 30 s. This is what
-  Android's `NsdManager` uses.
-- **A plain UDP beacon** on port **7801**, broadcast every 2 s, reading
-  `SONIXLINK1 <ip> <port> <name>`.
-
-### If the app closes itself
-
-The trace of the last crash goes to `last-crash.txt` in the app's own data, and
-is shown on the next launch with a **Copy** button. That is the thing to send —
-not "it closed itself".
+- **mDNS / DNS-SD** — the player announces `_sonixlink._tcp.local` with PTR + SRV + TXT + A records. Android uses `NsdManager`; iOS uses Bonjour service discovery.
+- **UDP beacon** — port **7801**, broadcast every two seconds as `SONIXLINK1 <ip> <port> <name>`.
 
 ## Requirements
 
-- Android 7.0 (API 24) or newer
-- A HiBy R3 Pro II running Sonix Player, with **Wireless --> SonixLink** switched
-  on, on the same Wi-Fi network
+- Android 7.0 (API 24) or newer, or iOS 16 or newer.
+- A HiBy R3 Pro II running Sonix Player, with **Wireless → SonixLink** enabled and the phone on the same Wi-Fi network.
 
-## Building
+## Android crash reports
 
-Nothing beyond Android Studio (Koala or newer) is needed:
+If the Android app closes unexpectedly, it saves the last trace as `last-crash.txt` in its app data and offers a **Copy** button on the next launch. That trace is more useful than a description like “it closed itself.”
 
-1. `File > Open`, and choose this folder.
-2. Studio fetches Gradle 8.7 and the dependencies on the first sync.
-3. `Run` on the phone, or `Build > Build APK(s)` for an APK to install by hand.
+## Android build
+
+Open this folder in Android Studio (Koala or newer). Studio downloads Gradle 8.7 and dependencies on first sync. Run on a phone, or use **Build → Build APK(s)** to create an APK for manual installation.

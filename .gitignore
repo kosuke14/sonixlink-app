@@ -1,2 +1,13 @@
 app/.DS_Store
 app/src/.DS_Store
+
+# Xcode build products and local project state
+ios/**/xcuserdata/
+ios/**/DerivedData/
+ios/build/
+*.xcarchive
+*.ipa
+*.dSYM.zip
+*.p12
+*.mobileprovision
+AuthKey_*.p8

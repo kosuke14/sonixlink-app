@@ -1,0 +1,103 @@
+name: iOS IPA GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version, for example 1.0.0
+        required: true
+        default: 1.0.0
+        type: string
+  push:
+    tags:
+      - 'ios-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Build unsigned IPA and publish GitHub Release
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select release version
+        shell: bash
+        env:
+          DISPATCH_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#ios-v}"
+          else
+            VERSION="$DISPATCH_VERSION"
+          fi
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Use a semantic version such as 1.0.0 or 1.0.0-beta.1." >&2
+            exit 1
+          fi
+          echo "IOS_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=ios-v$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build for iOS device without code signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/SonixLink.xcodeproj \
+            -scheme SonixLink \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="$IOS_VERSION" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            build
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/SonixLink.app"
+          IPA_DIR="$RUNNER_TEMP/ipa"
+          IPA_PATH="$IPA_DIR/SonixLink-$IOS_VERSION.ipa"
+          test -d "$APP_PATH"
+          mkdir -p "$IPA_DIR/Payload"
+          /usr/bin/ditto "$APP_PATH" "$IPA_DIR/Payload/SonixLink.app"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$IPA_DIR/Payload" "$IPA_PATH"
+          /usr/bin/unzip -t "$IPA_PATH"
+          echo "IPA_PATH=$IPA_PATH" >> "$GITHUB_ENV"
+
+      - name: Save IPA build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SonixLink-${{ inputs.version || github.ref_name }}-unsigned-ipa
+          path: ${{ runner.temp }}/ipa/SonixLink-*.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          NOTES="$RUNNER_TEMP/release-notes.md"
+          cat > "$NOTES" <<'EOF'
+          This is an **unsigned iOS IPA** built without an Apple Developer account.
+
+          iOS will not install it directly. To install on a device, re-sign it with an Apple development/distribution certificate and provisioning profile. This build is not suitable for App Store or TestFlight submission.
+          EOF
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$IPA_PATH" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$IPA_PATH" \
+              --target "$GITHUB_SHA" \
+              --title "SonixLink $IOS_VERSION" \
+              --notes-file "$NOTES"
+          fi

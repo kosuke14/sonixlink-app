@@ -1,0 +1,22 @@
+# iOS app and IPA release
+
+`SonixLink.xcodeproj` is the native SwiftUI iOS app. It targets iOS 16 and later, supports iPhone and iPad, and has English and Japanese UI strings. It uses the same Sonix Player HTTP API and downloaded SQLite library/thumbnail stores as the Android app.
+
+## Open and build locally
+
+1. Open `ios/SonixLink.xcodeproj` in Xcode 14 or newer.
+2. Choose the `SonixLink` scheme and an iOS 16+ simulator or device.
+3. Set a development team in **Signing & Capabilities** if you want to install a signed build on a physical device.
+
+The app requests Local Network access because discovery and control happen over the player's Wi-Fi LAN. If permission was denied, enable **Settings → Privacy & Security → Local Network → SonixLink**. A host/IP and port field is also available when Bonjour discovery is unavailable.
+
+## GitHub IPA release (no Apple Developer account required to build)
+
+`.github/workflows/ios-ipa-release.yml` builds an **unsigned device IPA** on a macOS GitHub Actions runner and publishes it as a GitHub Release asset. No Apple signing certificate, provisioning profile, or App Store Connect API key is required.
+
+- Run it from **Actions → iOS IPA GitHub Release → Run workflow** and enter a version such as `1.0.0`, or
+- push a tag such as `ios-v1.0.0` to build and publish that version automatically.
+
+The Release is tagged `ios-vX.Y.Z`; the asset is named `SonixLink-X.Y.Z.ipa`. A 30-day Actions artifact is also retained.
+
+**The IPA is unsigned and cannot be installed directly on an iPhone or iPad.** iOS requires the app to be signed; installing it requires re-signing with a certificate and provisioning profile. This build cannot be submitted to the App Store or TestFlight. The account-free GitHub Release is only a place to distribute the IPA file.
