@@ -64,6 +64,12 @@ jobs:
             build 2>&1 | tee "$BUILD_LOG"; then
             echo '### Xcode build failed (last 120 lines)' >> "$GITHUB_STEP_SUMMARY"
             tail -n 120 "$BUILD_LOG" >> "$GITHUB_STEP_SUMMARY"
+            DIAGNOSTICS="$(grep -E 'error:|fatal error:' "$BUILD_LOG" | tail -n 30 || true)"
+            if [[ -z "$DIAGNOSTICS" ]]; then DIAGNOSTICS="$(tail -n 30 "$BUILD_LOG")"; fi
+            DIAGNOSTICS="${DIAGNOSTICS//'%'/'%25'}"
+            DIAGNOSTICS="${DIAGNOSTICS//$'\r'/'%0D'}"
+            DIAGNOSTICS="${DIAGNOSTICS//$'\n'/'%0A'}"
+            echo "::error title=Xcode build diagnostics::$DIAGNOSTICS"
             exit 65
           fi
 
