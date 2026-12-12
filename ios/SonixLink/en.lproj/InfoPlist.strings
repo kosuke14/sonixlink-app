@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "SonixLink";
+"NSBluetoothAlwaysUsageDescription" = "SonixLink scans for the experimental BLE GATT connection option. Bluetooth Classic RFCOMM is not available through iOS public APIs.";
 "NSLocalNetworkUsageDescription" = "SonixLink discovers and controls your HiBy player on your local Wi-Fi network.";

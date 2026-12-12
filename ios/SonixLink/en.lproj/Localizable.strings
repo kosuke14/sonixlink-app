@@ -66,3 +66,16 @@
 "The player does not have that file." = "The player does not have that file.";
 "The download was incomplete (%lld of %lld bytes)." = "The download was incomplete (%lld of %lld bytes).";
 "The downloaded library could not be opened." = "The downloaded library could not be opened.";
+"Bluetooth connection attempts (experimental)" = "Bluetooth connection attempts (experimental)";
+"Try Bluetooth Classic (RFCOMM)" = "Try Bluetooth Classic (RFCOMM)";
+"Try Bluetooth LE (GATT)" = "Try Bluetooth LE (GATT)";
+"These are diagnostic attempts, not working Bluetooth transports yet. The current player firmware provides RFCOMM; GATT data transport is not implemented." = "These are diagnostic attempts, not working Bluetooth transports yet. The current player firmware provides RFCOMM; GATT data transport is not implemented.";
+"Searching for the SonixLink BLE service…" = "Searching for the SonixLink BLE service…";
+"iOS does not expose a public API for opening arbitrary Bluetooth Classic RFCOMM sockets. No RFCOMM connection was made. This SonixLink service needs a BLE GATT or MFi-compatible transport on iOS." = "iOS does not expose a public API for opening arbitrary Bluetooth Classic RFCOMM sockets. No RFCOMM connection was made. This SonixLink service needs a BLE GATT or MFi-compatible transport on iOS.";
+"Allow Bluetooth access in Settings, then try again." = "Allow Bluetooth access in Settings, then try again.";
+"Turn on Bluetooth, then try again." = "Turn on Bluetooth, then try again.";
+"This device does not support Bluetooth LE." = "This device does not support Bluetooth LE.";
+"Bluetooth is not ready. Try again in a moment." = "Bluetooth is not ready. Try again in a moment.";
+"No SonixLink BLE GATT service was found. The current player firmware exposes RFCOMM, not GATT." = "No SonixLink BLE GATT service was found. The current player firmware exposes RFCOMM, not GATT.";
+"Found the SonixLink BLE service with %d characteristic(s), but GATT data transport is not implemented yet." = "Found the SonixLink BLE service with %d characteristic(s), but GATT data transport is not implemented yet.";
+"A SonixLink BLE service was found, but the GATT probe could not complete." = "A SonixLink BLE service was found, but the GATT probe could not complete.";

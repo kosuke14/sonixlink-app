@@ -20,6 +20,8 @@ final class SonixLinkModel: ObservableObject {
     @Published private(set) var screen: Screen = .discovery
     @Published private(set) var players: [DiscoveredPlayer] = []
     @Published private(set) var searching = true
+    @Published private(set) var isProbingBluetooth = false
+    @Published private(set) var bluetoothProbeStatus: String?
     @Published private(set) var isConnecting = false
     @Published private(set) var isSyncing = false
     @Published private(set) var syncMessage = L10n.string("Checking the player…")
@@ -34,6 +36,7 @@ final class SonixLinkModel: ObservableObject {
     @Published var selectedSection: LibrarySection = .tracks
 
     private let discovery = DiscoveryService()
+    private let bluetoothProbe = BluetoothProbeService()
     private let artworkCache = NSCache<NSString, UIImage>()
     private var client: PlayerClient?
     private var library: LibraryDatabase?
@@ -73,6 +76,8 @@ final class SonixLinkModel: ObservableObject {
     var canReturnToLibrary: Bool { library != nil }
 
     func startDiscovery() {
+        bluetoothProbe.stop()
+        isProbingBluetooth = false
         searching = true
         players = []
         discovery.start { [weak self] player in
@@ -83,6 +88,26 @@ final class SonixLinkModel: ObservableObject {
             try? await Task.sleep(nanoseconds: 10_000_000_000)
             guard !Task.isCancelled else { return }
             self?.searching = false
+        }
+    }
+
+    func attemptRFCOMM() {
+        bluetoothProbe.stop()
+        isProbingBluetooth = false
+        bluetoothProbeStatus = nil
+        alertMessage = L10n.string("iOS does not expose a public API for opening arbitrary Bluetooth Classic RFCOMM sockets. No RFCOMM connection was made. This SonixLink service needs a BLE GATT or MFi-compatible transport on iOS.")
+    }
+
+    func attemptGATT() {
+        guard !isProbingBluetooth else { return }
+        bluetoothProbeStatus = nil
+        isProbingBluetooth = true
+        bluetoothProbe.probe { [weak self] result in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isProbingBluetooth = false
+                self.bluetoothProbeStatus = result.message
+            }
         }
     }
 
@@ -113,6 +138,8 @@ final class SonixLinkModel: ObservableObject {
         }
 
         discovery.stop()
+        bluetoothProbe.stop()
+        isProbingBluetooth = false
         searchTimeoutTask?.cancel()
         if client?.host != cleanHost || client?.port != port {
             pollingTask?.cancel()

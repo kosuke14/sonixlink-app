@@ -102,6 +102,48 @@ struct DiscoveryView: View {
                     .padding(16)
                     .adaptiveGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L10n.string("Bluetooth connection attempts (experimental)"))
+                            .font(.headline)
+
+                        Button {
+                            model.attemptRFCOMM()
+                        } label: {
+                            Label(L10n.string("Try Bluetooth Classic (RFCOMM)"), systemImage: "antenna.radiowaves.left.and.right")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.bordered)
+
+                        Button {
+                            model.attemptGATT()
+                        } label: {
+                            HStack {
+                                if model.isProbingBluetooth { ProgressView().controlSize(.small) }
+                                Label(L10n.string("Try Bluetooth LE (GATT)"), systemImage: "dot.radiowaves.left.and.right")
+                                Spacer()
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(model.isProbingBluetooth)
+
+                        if model.isProbingBluetooth {
+                            Text(L10n.string("Searching for the SonixLink BLE service…"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        } else if let status = model.bluetoothProbeStatus {
+                            Text(status)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Text(L10n.string("These are diagnostic attempts, not working Bluetooth transports yet. The current player firmware provides RFCOMM; GATT data transport is not implemented."))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(16)
+                    .adaptiveGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+
                     Text(L10n.string("Local network access is required for automatic discovery and player control."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)

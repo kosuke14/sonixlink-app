@@ -66,3 +66,16 @@
 "The player does not have that file." = "プレーヤーに該当するファイルがありません。";
 "The download was incomplete (%lld of %lld bytes)." = "ダウンロードが完了しませんでした（%lld / %lldバイト）。";
 "The downloaded library could not be opened." = "ダウンロードしたライブラリを開けませんでした。";
+"Bluetooth connection attempts (experimental)" = "Bluetooth接続の試行（実験的）";
+"Try Bluetooth Classic (RFCOMM)" = "Bluetooth Classic（RFCOMM）を試す";
+"Try Bluetooth LE (GATT)" = "Bluetooth LE（GATT）を試す";
+"These are diagnostic attempts, not working Bluetooth transports yet. The current player firmware provides RFCOMM; GATT data transport is not implemented." = "これは診断用の試行で、Bluetooth接続機能はまだ動作しません。現行ファームウェアはRFCOMMのみで、GATTデータ通信は未実装です。";
+"Searching for the SonixLink BLE service…" = "SonixLink BLEサービスを検索中…";
+"iOS does not expose a public API for opening arbitrary Bluetooth Classic RFCOMM sockets. No RFCOMM connection was made. This SonixLink service needs a BLE GATT or MFi-compatible transport on iOS." = "iOSの公開APIでは任意のBluetooth Classic RFCOMMソケットを開けません。RFCOMM接続は試行されませんでした。このSonixLinkサービスをiOSで使うには、BLE GATTまたはMFi対応の通信方式が必要です。";
+"Allow Bluetooth access in Settings, then try again." = "設定でBluetoothへのアクセスを許可して、もう一度お試しください。";
+"Turn on Bluetooth, then try again." = "Bluetoothをオンにして、もう一度お試しください。";
+"This device does not support Bluetooth LE." = "この端末はBluetooth LEに対応していません。";
+"Bluetooth is not ready. Try again in a moment." = "Bluetoothの準備ができていません。少し待ってから再試行してください。";
+"No SonixLink BLE GATT service was found. The current player firmware exposes RFCOMM, not GATT." = "SonixLink BLE GATTサービスが見つかりませんでした。現行ファームウェアはGATTではなくRFCOMMを提供しています。";
+"Found the SonixLink BLE service with %d characteristic(s), but GATT data transport is not implemented yet." = "SonixLink BLEサービスが見つかりました（Characteristic数：%d）。ただしGATTデータ通信は未実装です。";
+"A SonixLink BLE service was found, but the GATT probe could not complete." = "SonixLink BLEサービスが見つかりましたが、GATTの確認を完了できませんでした。";

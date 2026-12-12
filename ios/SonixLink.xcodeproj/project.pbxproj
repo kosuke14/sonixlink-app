@@ -19,7 +19,9 @@
 		B1000000000000000000000B /* PlaybackViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000B /* PlaybackViews.swift */; };
 		B1000000000000000000000C /* NowPlayingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000C /* NowPlayingController.swift */; };
 		B1000000000000000000000D /* GlassStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000D /* GlassStyles.swift */; };
+		B1000000000000000000000E /* BluetoothProbeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000E /* BluetoothProbeService.swift */; };
 		B10000000000000000000020 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = C10000000000000000000020 /* libsqlite3.tbd */; };
+		B1000000000000000000000F /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000F /* CoreBluetooth.framework */; };
 		B10000000000000000000021 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000021 /* Assets.xcassets */; };
 		B10000000000000000000022 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000022 /* Localizable.strings */; };
 		B10000000000000000000023 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000029 /* InfoPlist.strings */; };
@@ -39,6 +41,8 @@
 		C1000000000000000000000B /* PlaybackViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackViews.swift; sourceTree = "<group>"; };
 		C1000000000000000000000C /* NowPlayingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingController.swift; sourceTree = "<group>"; };
 		C1000000000000000000000D /* GlassStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassStyles.swift; sourceTree = "<group>"; };
+		C1000000000000000000000E /* BluetoothProbeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothProbeService.swift; sourceTree = "<group>"; };
+		C1000000000000000000000F /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = System/Library/Frameworks/CoreBluetooth.framework; sourceTree = SDKROOT; };
 		C10000000000000000000020 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.text-based-dylib-definition; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		C10000000000000000000021 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C10000000000000000000023 /* en.lproj/Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -53,7 +57,7 @@
 		E10000000000000000000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
-			files = (B10000000000000000000020 /* libsqlite3.tbd in Frameworks */,);
+			files = (B10000000000000000000020 /* libsqlite3.tbd in Frameworks */, B1000000000000000000000F /* CoreBluetooth.framework in Frameworks */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -61,7 +65,7 @@
 /* Begin PBXGroup section */
 		A10000000000000000000002 = {
 			isa = PBXGroup;
-			children = (A10000000000000000000003 /* Sources */, A10000000000000000000004 /* Resources */, A10000000000000000000005 /* Products */, C10000000000000000000020 /* libsqlite3.tbd */,);
+			children = (A10000000000000000000003 /* Sources */, A10000000000000000000004 /* Resources */, A10000000000000000000005 /* Products */, C10000000000000000000020 /* libsqlite3.tbd */, C1000000000000000000000F /* CoreBluetooth.framework */,);
 			sourceTree = "<group>";
 		};
 		A10000000000000000000003 /* Sources */ = {
@@ -79,6 +83,7 @@
 				C10000000000000000000008 /* SonixLinkModel.swift */,
 				C1000000000000000000000C /* NowPlayingController.swift */,
 				C1000000000000000000000D /* GlassStyles.swift */,
+				C1000000000000000000000E /* BluetoothProbeService.swift */,
 				C10000000000000000000009 /* ConnectionViews.swift */,
 				C1000000000000000000000A /* LibraryViews.swift */,
 				C1000000000000000000000B /* PlaybackViews.swift */,
@@ -142,6 +147,7 @@
 				B1000000000000000000000B /* PlaybackViews.swift in Sources */,
 				B1000000000000000000000C /* NowPlayingController.swift in Sources */,
 				B1000000000000000000000D /* GlassStyles.swift in Sources */,
+				B1000000000000000000000E /* BluetoothProbeService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

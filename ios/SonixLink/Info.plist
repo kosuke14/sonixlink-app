@@ -48,6 +48,8 @@
     <array>
         <string>audio</string>
     </array>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>SonixLink scans for the experimental BLE GATT connection option. Bluetooth Classic RFCOMM is not available through iOS public APIs.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>SonixLink discovers and controls your HiBy player on your local Wi-Fi network.</string>
     <key>NSBonjourServices</key>

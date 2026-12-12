@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version, for example 1.0.0
+        description: Release version or label, for example 1.2i or 1.2.0
         required: true
         default: 1.0.0
         type: string
@@ -27,6 +27,7 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode.app
 
       - name: Select release version
+        id: version
         shell: bash
         env:
           DISPATCH_VERSION: ${{ inputs.version }}
@@ -37,12 +38,20 @@ jobs:
           else
             VERSION="$DISPATCH_VERSION"
           fi
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "Use a semantic version such as 1.0.0 or 1.0.0-beta.1." >&2
+          if [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)i$ ]]; then
+            # Keep the human-facing iOS release label while embedding a valid
+            # numeric CFBundleShortVersionString in the IPA.
+            BUNDLE_VERSION="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.0"
+          elif [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            BUNDLE_VERSION="$VERSION"
+          else
+            echo "Use a label such as 1.2i or a semantic version such as 1.2.0." >&2
             exit 1
           fi
           echo "IOS_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IOS_BUNDLE_VERSION=$BUNDLE_VERSION" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=ios-v$VERSION" >> "$GITHUB_ENV"
+          echo "ios_version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Build for iOS device without code signing
         shell: bash
@@ -59,7 +68,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            MARKETING_VERSION="$IOS_VERSION" \
+            MARKETING_VERSION="$IOS_BUNDLE_VERSION" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             build 2>&1 | tee "$BUILD_LOG"; then
             echo '### Xcode build failed (last 120 lines)' >> "$GITHUB_STEP_SUMMARY"
@@ -99,7 +108,7 @@ jobs:
       - name: Save IPA build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SonixLink-${{ inputs.version || github.ref_name }}-unsigned-ipa
+          name: SonixLink-${{ steps.version.outputs.ios_version }}-unsigned-ipa
           path: ${{ runner.temp }}/ipa/SonixLink-*.ipa
           if-no-files-found: error
           retention-days: 30
@@ -116,6 +125,14 @@ jobs:
 
           iOS will not install it directly. To install on a device, re-sign it with an Apple development/distribution certificate and provisioning profile. This build is not suitable for App Store or TestFlight submission.
           EOF
+          if [[ "$IOS_VERSION" == "1.2i" ]]; then
+            cat >> "$NOTES" <<'EOF'
+
+          The RFCOMM option is diagnostic only because iOS does not expose a public API for arbitrary RFCOMM sockets. The BLE GATT option scans and probes the service, but GATT data transport is not implemented; the current player firmware still exposes RFCOMM only. Wi-Fi remains the working connection path.
+
+          The `1.2i` release label is mapped to the numeric app bundle version `1.2.0`.
+          EOF
+          fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$IPA_PATH" --clobber
           else
